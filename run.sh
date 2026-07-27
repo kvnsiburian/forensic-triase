@@ -11,5 +11,11 @@ if [ ! -x "$PYTHON" ]; then
     exit 1
 fi
 
+if [ -z "${DISPLAY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+    echo "Lingkungan grafis tidak terdeteksi."
+    echo "Jika memakai WSL, pastikan WSLg aktif lalu buka kembali terminal WSL."
+    exit 1
+fi
+
 cd "$PROJECT_DIR"
 exec "$PYTHON" main.py

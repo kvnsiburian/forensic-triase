@@ -847,8 +847,11 @@ if __name__ == "__main__":
         datefmt="%H:%M:%S",
     )
 
+    project_root = Path(__file__).resolve().parent.parent
     dump = sys.argv[1] if len(sys.argv) > 1 else "/mnt/d/dump.dmp"
-    vol  = str(Path.home() / ".local/bin/vol")
+    vol = str(project_root / ".venv" / "bin" / "vol")
+    cache_path = str(project_root / "cache")
+    symbol_dir = str(project_root / "symbols")
 
     PLUGINS = [
         "windows.pslist",
@@ -868,7 +871,8 @@ if __name__ == "__main__":
     for plugin in PLUGINS:
         print(f"Menjalankan {plugin}...")
         r = subprocess.run(
-            [vol, "-f", dump, "--renderer", "json", plugin],
+            [vol, "--cache-path", cache_path, "--symbol-dirs", symbol_dir,
+             "-f", dump, "--renderer", "json", plugin],
             capture_output=True, text=True, timeout=300
         )
         data = json.loads(r.stdout)
