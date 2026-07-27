@@ -11,13 +11,23 @@ Pemakaian:
 import sys, json, subprocess, time
 from pathlib import Path
 
-VOL = str(Path.home() / ".local" / "bin" / "vol")
+PROJECT_ROOT = Path(__file__).resolve().parent
+VOL = str(PROJECT_ROOT / ".venv" / "bin" / "vol")
+CACHE_PATH = str(PROJECT_ROOT / "cache")
+SYMBOL_DIR = str(PROJECT_ROOT / "symbols")
 PLUGINS = [
     "windows.pslist", "windows.pstree", "windows.netscan",
     "windows.malware.malfind", "windows.dlllist", "windows.handles",
 ]
 
 def main():
+    if len(sys.argv) < 3:
+        print("Pemakaian: python3 run_dataset.py <path_dump> <out_dir> [label]")
+        raise SystemExit(2)
+    if not Path(VOL).exists():
+        print(f"Volatility3 tidak ditemukan di {VOL}. Jalankan ./install.sh terlebih dahulu.")
+        raise SystemExit(1)
+
     dump = sys.argv[1]
     outdir = Path(sys.argv[2]); outdir.mkdir(parents=True, exist_ok=True)
     label = sys.argv[3] if len(sys.argv) > 3 else Path(dump).stem
@@ -30,7 +40,9 @@ def main():
     for i, p in enumerate(PLUGINS, 1):
         t0 = time.time()
         print(f"[{i}/6] {p} ...", flush=True)
-        r = subprocess.run([VOL, "-f", dump, "--renderer", "json", p],
+        r = subprocess.run([VOL, "--cache-path", CACHE_PATH,
+                            "--symbol-dirs", SYMBOL_DIR, "-f", dump,
+                            "--renderer", "json", p],
                            capture_output=True, text=True)
         dt = time.time() - t0
         if r.returncode != 0:
@@ -55,7 +67,7 @@ def main():
         print(f"    OK {len(recs)} records in {dt:.0f}s", flush=True)
 
     # Klasifikasi
-    sys.path.insert(0, str(Path.home() / "forensic_triase" / "platform"))
+    sys.path.insert(0, str(PROJECT_ROOT))
     from core.analyzer import classify_all
     results = classify_all(plugin_results)
     susp = [r for r in results if r["Status"] == "SUSPICIOUS"]

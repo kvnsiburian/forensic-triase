@@ -17,6 +17,11 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+.venv/
+
+# Data runtime Volatility (dibuat ulang oleh installer/aplikasi)
+cache/
+symbols/
 
 # VSCode
 .vscode/

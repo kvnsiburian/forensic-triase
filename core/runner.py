@@ -44,8 +44,12 @@ from typing import Callable, Optional
 # Konfigurasi
 # ---------------------------------------------------------------------------
 
-# Path default vol binary di Kali Linux WSL2 (hasil pip install volatility3)
-DEFAULT_VOL_PATH = Path.home() / ".local" / "bin" / "vol"
+# Semua path runtime diturunkan dari lokasi repository agar instalasi portabel
+# dan tidak bergantung pada nama/home pengguna.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_VOL_PATH = PROJECT_ROOT / ".venv" / "bin" / "vol"
+DEFAULT_CACHE_PATH = PROJECT_ROOT / "cache"
+DEFAULT_SYMBOL_DIR = PROJECT_ROOT / "symbols"
 
 # 6 plugin yang digunakan -- urutan ini juga urutan eksekusi
 PLUGINS = [
@@ -84,9 +88,13 @@ class VolatilityRunner:
         self,
         dump_path: str,
         vol_path: str = str(DEFAULT_VOL_PATH),
+        cache_path: str = str(DEFAULT_CACHE_PATH),
+        symbol_dir: str = str(DEFAULT_SYMBOL_DIR),
     ):
         self.dump_path = Path(dump_path)
         self.vol_path = Path(vol_path)
+        self.cache_path = Path(cache_path)
+        self.symbol_dir = Path(symbol_dir)
 
     # ------------------------------------------------------------------
     # Validasi awal
@@ -100,12 +108,15 @@ class VolatilityRunner:
         if not self.vol_path.exists():
             raise FileNotFoundError(
                 f"Volatility3 binary tidak ditemukan di: {self.vol_path}\n"
-                f"Pastikan volatility3 sudah diinstall: pip install volatility3"
+                f"Jalankan installer platform terlebih dahulu: "
+                f"{PROJECT_ROOT / 'install.sh'}"
             )
         if not self.dump_path.exists():
             raise FileNotFoundError(
                 f"Memory dump tidak ditemukan: {self.dump_path}"
             )
+        self.cache_path.mkdir(parents=True, exist_ok=True)
+        self.symbol_dir.mkdir(parents=True, exist_ok=True)
         logger.info(f"Validasi OK -- dump: {self.dump_path} | vol: {self.vol_path}")
 
     # ------------------------------------------------------------------
@@ -138,6 +149,8 @@ class VolatilityRunner:
         """
         cmd = [
             str(self.vol_path),
+            "--cache-path", str(self.cache_path),
+            "--symbol-dirs", str(self.symbol_dir),
             "-f", str(self.dump_path),
             "--renderer", "json",   # output JSON terstruktur ke stdout
             plugin,
