@@ -1,0 +1,2 @@
+volatility3[full]==2.28.0
+openpyxl==3.1.5
